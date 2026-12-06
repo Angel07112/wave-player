@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101018">
+  <title>Wave — Reproductor de prueba</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101018; --panel:#191925; --muted:#a5a5b8; --accent:#9b8cff; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 80% 0%,#292044 0,transparent 38%),var(--bg); color:#f5f4ff; font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
+    .wrap { width:min(960px,92vw); margin:0 auto; padding:42px 0 60px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:34px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.3rem; letter-spacing:.4px; }
+    .logo { width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#aa9cff,#6551c9);font-size:20px; }
+    .tag { color:#c7c0ff; border:1px solid #51477d; border-radius:99px; padding:7px 12px; font-size:.78rem; }
+    h1 { font-size:clamp(2rem,6vw,3.6rem); line-height:1.05; margin:0 0 12px; letter-spacing:-1.8px; }
+    .sub { color:var(--muted); margin:0 0 28px; line-height:1.6; }
+    .panel { background:rgba(25,25,37,.88); border:1px solid #303044; border-radius:22px; padding:22px; box-shadow:0 20px 70px #0004; }
+    label { display:block; font-size:.88rem; font-weight:650; margin-bottom:10px; }
+    .inputrow { display:flex; gap:10px; }
+    input { min-width:0; flex:1; background:#10101a; border:1px solid #3b3b52; border-radius:12px; color:white; padding:15px 16px; font:inherit; outline:none; }
+    input:focus { border-color:var(--accent); box-shadow:0 0 0 3px #9b8cff22; }
+    button { border:0; border-radius:12px; background:var(--accent); color:#151222; padding:0 20px; font:inherit; font-weight:750; cursor:pointer; transition:transform .15s,filter .15s; }
+    button:hover { filter:brightness(1.1); transform:translateY(-1px); }
+    button:active { transform:translateY(0); }
+    .hint { color:var(--muted); font-size:.8rem; margin:10px 2px 0; }
+    .error { color:#ff9baf; min-height:1.4em; font-size:.88rem; margin:10px 2px 0; }
+    .content { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(220px,.8fr); gap:18px; margin-top:20px; }
+    .playerbox { overflow:hidden; padding:12px; }
+    .screen { aspect-ratio:16/9; width:100%; background:#09090e; border-radius:14px; overflow:hidden; display:grid; place-items:center; }
+    iframe { width:100%; height:100%; border:0; }
+    .placeholder { text-align:center; color:#aaa8bd; padding:20px; }
+    .placeholder .note { font-size:2.5rem; margin-bottom:10px; }
+    .now { padding:15px 8px 5px; }
+    .now strong { display:block; font-size:1rem; margin-bottom:5px; }
+    .now span { color:var(--muted); font-size:.84rem; }
+    .side h2 { font-size:1rem; margin:3px 0 15px; }
+    .empty { color:var(--muted); font-size:.88rem; line-height:1.6; }
+    .track { display:flex; align-items:center; gap:10px; padding:10px; border-radius:12px; cursor:pointer; }
+    .track:hover { background:#28283a; }
+    .thumb { width:62px; aspect-ratio:16/9; border-radius:7px; object-fit:cover; background:#303044; }
+    .tracktext { min-width:0; flex:1; }
+    .tracktext b { display:block; font-size:.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tracktext small { color:var(--muted); }
+    .foot { color:#85849a; text-align:center; font-size:.78rem; margin-top:25px; line-height:1.6; }
+    @media(max-width:700px) { .content { grid-template-columns:1fr; } .inputrow { flex-direction:column; } button { padding:14px; } .wrap { padding-top:25px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand"><div class="logo">♫</div> wave</div>
+      <div class="tag">DEMO · YouTube</div>
+    </header>
+
+    <h1>Tu música,<br>en un solo lugar.</h1>
+    <p class="sub">Pega un enlace de YouTube y escúchalo desde este reproductor de prueba.</p>
+
+    <section class="panel">
+      <label for="youtubeUrl">Enlace de YouTube</label>
+      <div class="inputrow">
+        <input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+        <button id="addBtn" type="button">＋ Agregar</button>
+      </div>
+      <div class="hint">Acepta enlaces de videos normales, Shorts y youtu.be.</div>
+      <div class="error" id="error" role="status"></div>
+    </section>
+
+    <section class="content">
+      <div class="panel playerbox">
+        <div class="screen" id="screen">
+          <div class="placeholder"><div class="note">♫</div><b>Tu reproductor está listo</b><br><small>Pega un enlace para comenzar</small></div>
+        </div>
+        <div class="now">
+          <strong id="currentTitle">Nada reproduciéndose</strong>
+          <span id="currentSubtitle">Agrega un video de YouTube para empezar</span>
+        </div>
+      </div>
+
+      <aside class="panel side">
+        <h2>Tu lista</h2>
+        <div id="playlist" class="empty">Todavía no has agregado videos.<br>Tu lista aparecerá aquí.</div>
+      </aside>
+    </section>
+
+    <p class="foot">Este sitio inserta el reproductor oficial de YouTube. La reproducción y los anuncios, cuando correspondan, dependen de YouTube. No descarga ni almacena audio.</p>
+  </main>
+
+  <script>
+    const input = document.getElementById('youtubeUrl');
+    const addBtn = document.getElementById('addBtn');
+    const error = document.getElementById('error');
+    const screen = document.getElementById('screen');
+    const playlistEl = document.getElementById('playlist');
+    const currentTitle = document.getElementById('currentTitle');
+    const currentSubtitle = document.getElementById('currentSubtitle');
+    const tracks = [];
+
+    function getVideoId(raw) {
+      try {
+        const url = new URL(raw.trim());
+        const host = url.hostname.replace(/^www\./, '').toLowerCase();
+        let id = '';
+        if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+        else if (['youtube.com','m.youtube.com','music.youtube.com'].includes(host)) {
+          if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+          else if (/^\/(shorts|embed|live)\//.test(url.pathname)) id = url.pathname.split('/')[2] || '';
+        }
+        return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+      } catch { return null; }
+    }
+
+    function addVideo() {
+      const id = getVideoId(input.value);
+      error.textContent = '';
+      if (!id) {
+        error.textContent = 'Ese enlace no parece válido. Copia la dirección de un video de YouTube.';
+        return;
+      }
+      if (tracks.some(track => track.id === id)) {
+        playVideo(id);
+        input.value = '';
+        return;
+      }
+      const track = { id, title: 'Video de YouTube', thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+      tracks.push(track);
+      renderPlaylist();
+      playVideo(id);
+      input.value = '';
+    }
+
+    function playVideo(id) {
+      const track = tracks.find(item => item.id === id);
+      if (!track) return;
+      screen.innerHTML = '';
+      const frame = document.createElement('iframe');
+      frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`;
+      frame.title = 'Reproductor de YouTube';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.allowFullscreen = true;
+      screen.appendChild(frame);
+      currentTitle.textContent = track.title;
+      currentSubtitle.textContent = 'Reproducción mediante YouTube';
+      document.querySelectorAll('.track').forEach(el => el.style.background = el.dataset.id === id ? '#28283a' : '');
+    }
+
+    function renderPlaylist() {
+      playlistEl.className = '';
+      playlistEl.innerHTML = '';
+      tracks.forEach(track => {
+        const item = document.createElement('div');
+        item.className = 'track';
+        item.dataset.id = track.id;
+        const img = document.createElement('img');
+        img.className = 'thumb';
+        img.src = track.thumb;
+        img.alt = '';
+        const text = document.createElement('div');
+        text.className = 'tracktext';
+        const title = document.createElement('b');
+        title.textContent = track.title;
+        const sub = document.createElement('small');
+        sub.textContent = 'Video de YouTube';
+        text.append(title, sub);
+        item.append(img, text);
+        item.addEventListener('click', () => playVideo(track.id));
+        playlistEl.appendChild(item);
+      });
+    }
+
+    addBtn.addEventListener('click', addVideo);
+    input.addEventListener('keydown', event => { if (event.key === 'Enter') addVideo(); });
+  </script>
+</body>
+</html>
